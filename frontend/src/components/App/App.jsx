@@ -1,0 +1,333 @@
+import React, { useState, useEffect } from "react";
+import {
+  Route,
+  Routes,
+  Navigate,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+import { getToken, removeToken, setToken } from "../../utils/token.js";
+import ProtectedRoute from "../ProtectedRoute/ProtectedRoute.jsx";
+import Signin from "../Signin/Signin.jsx";
+import Signup from "../Signup/Signup.jsx";
+import * as auth from "../../utils/auth.js";
+import Header from "../Header/Header.jsx";
+import Main from "../Main/Main.jsx";
+import Footer from "../Footer/Footer.jsx";
+import api from "../../utils/api.js";
+import { CurrentUserContext } from "../../contexts/CurrentUserContext.js";
+import EditProfile from "../Main/Popup/EditProfile/EditProfile.jsx";
+import Popup from "../Main/Popup/Popup.jsx";
+import EditAvatar from "../Main/Popup/EditAvatar/EditAvatar.jsx";
+import NewCard from "../Main/Popup/NewCard/NewCard.jsx";
+import PopupConfirmation from "../Main/Popup/ConfirmationPopup/ConfirmationPopup.jsx";
+import PopupImage from "../Main/Popup/PopupImage/PopupImage.jsx";
+import sucessIcon from "../../images/sucessIcon.svg";
+import errorIcon from "../../images/errorIcon.svg";
+import { getProfile, saveProfile } from "../../utils/profileStorage.js";
+
+function App() {
+  const [isPopupOpen, setIsPopupOpen] = useState(null);
+  const [currentUser, setCurrentUser] = useState({});
+  const [userEmail, setUserEmail] = useState("");
+  const [cards, setCards] = useState([]);
+  const [cardToDelete, setCardToDelete] = useState(null);
+  const [selectedCard, setSelectedCard] = useState(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isInfoTooltipOpen, setIsInfoTooltipOpen] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [infoMessage, setInfoMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleMenuToggle = () => setIsMenuOpen((prev) => !prev);
+
+  const handleSignOut = () => {
+    removeToken();
+    setIsLoggedIn(false);
+    setCurrentUser(null);
+    setUserEmail("");
+    navigate("/signin", { replace: true });
+  };
+
+  const handleRegistration = ({ email, password, confirmPassword }) => {
+    if (password !== confirmPassword) {
+      setIsSuccess(false);
+      setInfoMessage("As senhas não coincidem.");
+      setIsInfoTooltipOpen(true);
+      return;
+    }
+    setIsLoading(true);
+    auth
+      .signup(email, password)
+      .then(() => {
+        setIsSuccess(true);
+        setInfoMessage("Cadastro realizado com sucesso! Faça login.");
+        setIsInfoTooltipOpen(true);
+        setTimeout(() => {
+          setIsInfoTooltipOpen(false);
+          navigate("/signin");
+        }, 2000);
+      })
+      .catch((err) => {
+        setIsSuccess(false);
+        setInfoMessage("Erro no cadastro, tente novamente.");
+        setIsInfoTooltipOpen(true);
+        console.error("Erro no cadastro", err);
+      })
+      .finally(() => setIsLoading(false));
+  };
+
+  const handleLogin = ({ email, password }) => {
+    if (!email || !password) return;
+    setIsLoading(true);
+    auth
+      .signin(email, password)
+      .then((data) => {
+        if (!data.token) throw new Error("Token não recebido");
+        setToken(data.token);
+        return auth.getUserData(data.token);
+      })
+      .then((authData) => {
+        setUserEmail(authData.email);
+        const profile = getProfile(authData._id);
+        setCurrentUser({
+          _id: authData._id,
+          email: authData.email,
+          ...profile,
+        });
+        setIsLoggedIn(true);
+        navigate("/", { replace: true });
+      })
+      .catch((err) => {
+        console.error("Erro no login:", err);
+        setIsLoggedIn(false);
+        removeToken();
+        setIsSuccess(false);
+        setInfoMessage("Falha no login, tente novamente.");
+        setIsInfoTooltipOpen(true);
+      })
+      .finally(() => setIsLoading(false));
+  };
+
+  useEffect(() => {
+    const jwt = getToken();
+    if (!jwt) {
+      setIsCheckingSession(false);
+      setIsLoggedIn(false);
+      return;
+    }
+    setIsLoading(true);
+    auth
+      .getUserData(jwt)
+      .then((authData) => {
+        setUserEmail(authData.email);
+        api.getUserInfo().then((userInfo) => {
+          const fullUser = {
+            _id: authData._id,
+            email: authData.email,
+            name: userInfo.name,
+            about: userInfo.about,
+            avatar: userInfo.avatar,
+          };
+          setCurrentUser(fullUser);
+          saveProfile(authData._id, fullUser);
+          setIsLoggedIn(true);
+        });
+      })
+      .catch((err) => {
+        console.error("Token inválido:", err);
+        removeToken();
+        setIsLoggedIn(false);
+        navigate("/signin", { replace: true });
+      })
+      .finally(() => {
+        setIsLoading(false);
+        setIsCheckingSession(false);
+      });
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!isLoggedIn || !currentUser?._id) return;
+
+    api
+      .getInitialCards()
+      .then((cardsFromApi) => {
+        const normalizedCards = cardsFromApi.map((card) => ({
+          ...card,
+          ownerId: card.owner, // direto
+        }));
+        setCards(normalizedCards);
+      })
+      .catch((error) => console.error("Erro ao buscar cartões:", error));
+  }, [isLoggedIn, currentUser]);
+
+  const openPopup = (popupType, card = null) => {
+    if (popupType === "viewCard") setSelectedCard(card);
+    else if (popupType === "confirmation") setCardToDelete(card);
+    setIsPopupOpen(popupType);
+  };
+
+  const closePopup = () => {
+    setIsPopupOpen(null);
+    setCardToDelete(null);
+    setSelectedCard(null);
+    setIsInfoTooltipOpen(false);
+  };
+
+  const handleUpdatedUser = (data) => {
+    setIsLoading(true);
+    setCurrentUser((prev) => {
+      const updatedUser = { ...prev, ...data };
+      saveProfile(prev._id, updatedUser);
+      return updatedUser;
+    });
+    closePopup();
+    setIsLoading(false);
+  };
+
+  async function handleCardLike(card) {
+    try {
+      const newCard = await api.changeLikeCardStatus(card._id, !card.isLiked);
+      setCards((state) =>
+        state.map((c) =>
+          c._id === card._id ? { ...newCard, isLiked: !card.isLiked } : c
+        )
+      );
+    } catch (error) {
+      console.error("Erro ao curtir/descurtir o cartão:", error);
+    }
+  }
+
+  async function handleCardDelete() {
+    if (!cardToDelete) return;
+    setIsLoading(true);
+    try {
+      await api.deleteCard(cardToDelete._id);
+      setCards((prevCards) =>
+        prevCards.filter((card) => card._id !== cardToDelete._id)
+      );
+      closePopup();
+    } catch (err) {
+      console.error("Erro ao excluir o cartão:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleAddCardSubmit({ name, link }) {
+    setIsLoading(true);
+    try {
+      const newCard = await api.createCard({ name, link });
+      const normalizedCard = {
+        ...newCard,
+        owner: currentUser._id,
+      };
+      setCards((prevCards) => [normalizedCard, ...prevCards]);
+      closePopup();
+    } catch (error) {
+      console.error("Erro ao adicionar novo cartão:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  if (isCheckingSession)
+    return <div className="loading">Verificando sessão...</div>;
+  if (!currentUser && isLoggedIn)
+    return <div className="loading">Carregando usuário...</div>;
+
+  return (
+    <CurrentUserContext.Provider value={{ currentUser, handleUpdatedUser }}>
+      <div id="pagina" className="page">
+        <Header
+          userEmail={userEmail}
+          onMenuToggle={handleMenuToggle}
+          isMenuOpen={isMenuOpen}
+          onSignOut={handleSignOut}
+        />
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute isLoggedIn={isLoggedIn}>
+                <Main
+                  cards={cards}
+                  onCardLike={handleCardLike}
+                  onCardDelete={(card) => openPopup("confirmation", card)}
+                  openPopup={openPopup}
+                  isPopupImageOpen={isPopupOpen === "viewCard"}
+                  selectedCard={selectedCard}
+                  closeAllPopups={closePopup}
+                />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/signin"
+            element={<Signin handleLogin={handleLogin} isLoading={isLoading} />}
+          />
+          <Route
+            path="/signup"
+            element={
+              <Signup
+                handleRegistration={handleRegistration}
+                isLoading={isLoading}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+        {!["/signin", "/signup"].includes(location.pathname) && <Footer />}
+        {isInfoTooltipOpen && (
+          <Popup onClose={closePopup} title="">
+            <div className="popup__tooltip">
+              <img
+                src={isSuccess ? sucessIcon : errorIcon}
+                alt={isSuccess ? "Sucesso" : "Erro"}
+                className="popup__tooltip-icon"
+              />
+              <p className="popup__tooltip-message">{infoMessage}</p>
+            </div>
+          </Popup>
+        )}
+        {isPopupOpen === "editProfile" && (
+          <Popup onClose={closePopup} title="Editar Perfil">
+            <EditProfile closePopup={closePopup} />
+          </Popup>
+        )}
+        {isPopupOpen === "editAvatar" && (
+          <Popup onClose={closePopup} title="Alterar Avatar">
+            <EditAvatar closePopup={closePopup} isLoading={isLoading} />
+          </Popup>
+        )}
+        {isPopupOpen === "newCard" && (
+          <Popup onClose={closePopup} title="Novo Card">
+            <NewCard
+              onAddCardSubmit={handleAddCardSubmit}
+              closePopup={closePopup}
+              isLoading={isLoading}
+            />
+          </Popup>
+        )}
+        {isPopupOpen === "confirmation" && (
+          <PopupConfirmation
+            isOpen={true}
+            onClose={closePopup}
+            onConfirm={handleCardDelete}
+            isLoading={isLoading}
+          />
+        )}
+        {isPopupOpen === "viewCard" && selectedCard && (
+          <PopupImage card={selectedCard} onClose={closePopup} />
+        )}
+      </div>
+    </CurrentUserContext.Provider>
+  );
+}
+
+export default App;
