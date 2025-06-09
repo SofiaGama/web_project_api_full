@@ -1,7 +1,16 @@
-export const BASE_URL = "https://se-register-api.en.tripleten-services.com/v1";
+export const BASE_URL = "http://localhost:3000";
 
 const checkResponse = (res) => {
-  return res.ok ? res.json() : res.json().then((err) => Promise.reject(err));
+  if (res.ok) return res.json();
+  return res.text().then((text) => {
+    let error;
+    try {
+      error = JSON.parse(text);
+    } catch {
+      error = { message: text };
+    }
+    return Promise.reject(error);
+  });
 };
 
 export const signup = (email, password) => {
@@ -31,7 +40,5 @@ export const getUserData = (token) => {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-  })
-    .then(checkResponse)
-    .then((res) => res.data);
+  }).then(checkResponse);
 };

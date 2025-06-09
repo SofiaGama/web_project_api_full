@@ -90,16 +90,13 @@ function App() {
       .then((data) => {
         if (!data.token) throw new Error("Token não recebido");
         setToken(data.token);
+        api.setToken(data.token);
         return auth.getUserData(data.token);
       })
-      .then((authData) => {
-        setUserEmail(authData.email);
-        const profile = getProfile(authData._id);
-        setCurrentUser({
-          _id: authData._id,
-          email: authData.email,
-          ...profile,
-        });
+      .then((user) => {
+        setUserEmail(user.email);
+        setCurrentUser(user);
+        saveProfile(user._id, user);
         setIsLoggedIn(true);
         navigate("/", { replace: true });
       })
@@ -121,23 +118,15 @@ function App() {
       setIsLoggedIn(false);
       return;
     }
+    api.setToken(jwt);
     setIsLoading(true);
     auth
       .getUserData(jwt)
-      .then((authData) => {
-        setUserEmail(authData.email);
-        api.getUserInfo().then((userInfo) => {
-          const fullUser = {
-            _id: authData._id,
-            email: authData.email,
-            name: userInfo.name,
-            about: userInfo.about,
-            avatar: userInfo.avatar,
-          };
-          setCurrentUser(fullUser);
-          saveProfile(authData._id, fullUser);
-          setIsLoggedIn(true);
-        });
+      .then((user) => {
+        setUserEmail(user.email);
+        setCurrentUser(user);
+        saveProfile(user._id, user);
+        setIsLoggedIn(true);
       })
       .catch((err) => {
         console.error("Token inválido:", err);
@@ -159,7 +148,7 @@ function App() {
       .then((cardsFromApi) => {
         const normalizedCards = cardsFromApi.map((card) => ({
           ...card,
-          ownerId: card.owner, // direto
+          ownerId: card.owner,
         }));
         setCards(normalizedCards);
       })
@@ -238,6 +227,7 @@ function App() {
 
   if (isCheckingSession)
     return <div className="loading">Verificando sessão...</div>;
+
   if (!currentUser && isLoggedIn)
     return <div className="loading">Carregando usuário...</div>;
 

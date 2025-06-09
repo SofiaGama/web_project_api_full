@@ -1,7 +1,11 @@
 class UserApi {
-  constructor({ baseUrl, authorization }) {
+  constructor({ baseUrl }) {
     this._baseUrl = baseUrl;
-    this._authorization = authorization;
+    this._authorization = ""; // Inicialmente vazio
+  }
+
+  setToken(token) {
+    this._authorization = `Bearer ${token}`;
   }
 
   _checkResponse(res) {
@@ -9,36 +13,37 @@ class UserApi {
     return Promise.reject(`Erro: ${res.status}`);
   }
 
+  _getHeaders() {
+    return {
+      Authorization: this._authorization,
+      "Content-Type": "application/json",
+    };
+  }
+
   getUserInfo() {
     return fetch(`${this._baseUrl}/users/me`, {
-      headers: { authorization: this._authorization },
+      headers: this._getHeaders(),
     }).then(this._checkResponse);
   }
 
   updateUserInfo({ name, about }) {
     return fetch(`${this._baseUrl}/users/me`, {
       method: "PATCH",
-      headers: {
-        authorization: this._authorization,
-        "Content-Type": "application/json",
-      },
+      headers: this._getHeaders(),
       body: JSON.stringify({ name, about }),
     }).then(this._checkResponse);
   }
 
   getInitialCards() {
     return fetch(`${this._baseUrl}/cards`, {
-      headers: { authorization: this._authorization },
+      headers: this._getHeaders(),
     }).then(this._checkResponse);
   }
 
   createCard({ name, link }) {
     return fetch(`${this._baseUrl}/cards`, {
       method: "POST",
-      headers: {
-        authorization: this._authorization,
-        "Content-Type": "application/json",
-      },
+      headers: this._getHeaders(),
       body: JSON.stringify({ name, link }),
     }).then(this._checkResponse);
   }
@@ -46,21 +51,21 @@ class UserApi {
   deleteCard(cardId) {
     return fetch(`${this._baseUrl}/cards/${cardId}`, {
       method: "DELETE",
-      headers: { authorization: this._authorization },
+      headers: this._getHeaders(),
     }).then(this._checkResponse);
   }
 
   likeCard(cardId) {
     return fetch(`${this._baseUrl}/cards/${cardId}/likes`, {
       method: "PUT",
-      headers: { authorization: this._authorization },
+      headers: this._getHeaders(),
     }).then(this._checkResponse);
   }
 
   unlikeCard(cardId) {
     return fetch(`${this._baseUrl}/cards/${cardId}/likes`, {
       method: "DELETE",
-      headers: { authorization: this._authorization },
+      headers: this._getHeaders(),
     }).then(this._checkResponse);
   }
 
@@ -70,8 +75,7 @@ class UserApi {
 }
 
 const userApi = new UserApi({
-  baseUrl: "https://around-api.pt-br.tripleten-services.com/v1",
-  authorization: "1042dbaa-1f1e-4873-a497-11bd407a55f0",
+  baseUrl: "http://localhost:3000",
 });
 
 export default userApi;

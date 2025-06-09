@@ -1,0 +1,13 @@
+# Logs
+logs/
+*.log
+
+# Ambiente
+.env
+
+# Dependências
+node_modules/
+
+# Cache
+.nyc_output/
+coverage/
