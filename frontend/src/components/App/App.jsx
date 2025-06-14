@@ -24,7 +24,7 @@ import PopupConfirmation from "../Main/Popup/ConfirmationPopup/ConfirmationPopup
 import PopupImage from "../Main/Popup/PopupImage/PopupImage.jsx";
 import sucessIcon from "../../images/sucessIcon.svg";
 import errorIcon from "../../images/errorIcon.svg";
-import { getProfile, saveProfile } from "../../utils/profileStorage.js";
+import { saveProfile } from "../../utils/profileStorage.js";
 
 function App() {
   const [isPopupOpen, setIsPopupOpen] = useState(null);
@@ -170,15 +170,32 @@ function App() {
 
   const handleUpdatedUser = (data) => {
     setIsLoading(true);
-    setCurrentUser((prev) => {
-      const updatedUser = { ...prev, ...data };
-      saveProfile(prev._id, updatedUser);
-      return updatedUser;
-    });
-    closePopup();
-    setIsLoading(false);
-  };
+    let apiCallPromise;
 
+    if (data.avatar !== undefined) {
+      apiCallPromise = api.updateUserAvatar({ avatar: data.avatar });
+    } else {
+      apiCallPromise = api.updateUserInfo({
+        name: data.name,
+        about: data.about,
+      });
+    }
+
+    apiCallPromise
+      .then((updatedBackendUser) => {
+        setCurrentUser(updatedBackendUser);
+        closePopup();
+      })
+      .catch((err) => {
+        console.error("Erro ao atualizar o perfil:", err);
+        setIsSuccess(false);
+        setInfoMessage("Erro ao atualizar o perfil. Tente novamente.");
+        setIsInfoTooltipOpen(true);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  };
   async function handleCardLike(card) {
     try {
       const newCard = await api.changeLikeCardStatus(card._id, !card.isLiked);
@@ -211,12 +228,14 @@ function App() {
   async function handleAddCardSubmit({ name, link }) {
     setIsLoading(true);
     try {
-      const newCard = await api.createCard({ name, link });
-      const normalizedCard = {
-        ...newCard,
-        owner: currentUser._id,
+      const newCardFromBackend = await api.createCard({ name, link });
+
+      const normalizedNewCard = {
+        ...newCardFromBackend,
+        ownerId: newCardFromBackend.owner,
       };
-      setCards((prevCards) => [normalizedCard, ...prevCards]);
+
+      setCards((prevCards) => [normalizedNewCard, ...prevCards]);
       closePopup();
     } catch (error) {
       console.error("Erro ao adicionar novo cartão:", error);

@@ -2,6 +2,7 @@ const Card = require("../models/card");
 
 module.exports.getCards = (req, res, next) => {
   Card.find({})
+    .sort({ _id: -1 })
     .then((cards) => res.json(cards))
     .catch(next);
 };

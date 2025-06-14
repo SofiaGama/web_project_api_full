@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import useInputValidation from "../../contexts/useInputValidation";
 
@@ -11,6 +11,27 @@ const Signup = ({ handleRegistration, isLoading }) => {
 
   const emailValidation = useInputValidation(data.email);
   const passwordValidation = useInputValidation(data.password);
+  const confirmPasswordValidation = useInputValidation(data.confirmPassword);
+
+  const [passwordsMatchError, setPasswordsMatchError] = useState("");
+
+  useEffect(() => {
+    if (
+      confirmPasswordValidation.touched &&
+      data.confirmPassword &&
+      data.password
+    ) {
+      if (data.password !== data.confirmPassword) {
+        setPasswordsMatchError("As senhas não coincidem.");
+      } else {
+        setPasswordsMatchError("");
+      }
+    } else if (confirmPasswordValidation.touched && !data.confirmPassword) {
+      setPasswordsMatchError("A confirmação de senha é obrigatória.");
+    } else {
+      setPasswordsMatchError("");
+    }
+  }, [data.password, data.confirmPassword, confirmPasswordValidation.touched]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -22,8 +43,36 @@ const Signup = ({ handleRegistration, isLoading }) => {
 
   function handleSubmit(e) {
     e.preventDefault();
-    handleRegistration(data);
+
+    emailValidation.markAsTouched();
+    passwordValidation.markAsTouched();
+    confirmPasswordValidation.markAsTouched();
+
+    if (data.password !== data.confirmPassword) {
+      setPasswordsMatchError("As senhas não coincidem.");
+    } else {
+      setPasswordsMatchError("");
+    }
+
+    const isFormValid =
+      !emailValidation.isInvalid &&
+      !passwordValidation.isInvalid &&
+      !confirmPasswordValidation.isInvalid &&
+      !passwordsMatchError;
+
+    if (isFormValid) {
+      handleRegistration(data);
+    }
   }
+
+  const isSubmitButtonActive =
+    data.email &&
+    data.password &&
+    data.confirmPassword &&
+    !emailValidation.isInvalid &&
+    !passwordValidation.isInvalid &&
+    !confirmPasswordValidation.isInvalid &&
+    !passwordsMatchError;
 
   return (
     <div className="signup">
@@ -35,8 +84,10 @@ const Signup = ({ handleRegistration, isLoading }) => {
           name="email"
           type="email"
           className={`form__input form__signin-input ${
-            emailValidation.isInvalid ? "form__input-invalid" : ""
-          } `}
+            emailValidation.isInvalid && emailValidation.touched
+              ? "form__input-invalid"
+              : ""
+          }`}
           ref={emailValidation.inputRef}
           value={data.email}
           onChange={handleChange}
@@ -45,19 +96,24 @@ const Signup = ({ handleRegistration, isLoading }) => {
         />
         <span
           className={`form__error ${
-            emailValidation.isInvalid ? "form__error-invalid" : ""
+            emailValidation.isInvalid && emailValidation.touched
+              ? "form__error-invalid"
+              : ""
           }`}
         >
           {emailValidation.error}
         </span>
+
         <input
           placeholder="Senha"
           id="password"
           name="password"
           type="password"
           className={`form__input form__signin-input ${
-            passwordValidation.isInvalid ? "form__input-invalid" : ""
-          } `}
+            passwordValidation.isInvalid && passwordValidation.touched
+              ? "form__input-invalid"
+              : ""
+          }`}
           minLength={8}
           value={data.password}
           ref={passwordValidation.inputRef}
@@ -67,41 +123,50 @@ const Signup = ({ handleRegistration, isLoading }) => {
         />
         <span
           className={`form__error ${
-            emailValidation.isInvalid ? "form__error-invalid" : ""
+            passwordValidation.isInvalid && passwordValidation.touched
+              ? "form__error-invalid"
+              : ""
           }`}
         >
           {passwordValidation.error}
         </span>
+
         <input
           placeholder="Confirme a senha"
           id="confirmPassword"
           name="confirmPassword"
           type="password"
           className={`form__input form__signin-input ${
-            passwordValidation.isInvalid ? "form__input-invalid" : ""
-          } `}
+            (confirmPasswordValidation.isInvalid || passwordsMatchError) &&
+            confirmPasswordValidation.touched
+              ? "form__input-invalid"
+              : ""
+          }`}
           minLength={8}
           value={data.confirmPassword}
-          ref={passwordValidation.inputRef}
-          onBlur={passwordValidation.markAsTouched}
+          ref={confirmPasswordValidation.inputRef}
+          onBlur={confirmPasswordValidation.markAsTouched}
           onChange={handleChange}
           required
         />
         <span
           className={`form__error ${
-            emailValidation.isInvalid ? "form__error-invalid" : ""
+            (confirmPasswordValidation.isInvalid || passwordsMatchError) &&
+            confirmPasswordValidation.touched
+              ? "form__error-invalid"
+              : ""
           }`}
         >
-          {passwordValidation.error}
+          {confirmPasswordValidation.error || passwordsMatchError}
         </span>
+
         <div className="signup__content-button">
           <button
             type="submit"
             className={`signup__submit-button ${
-              !data.email || !data.password || !data.confirmPassword
-                ? "signup__submit-button-inactive"
-                : ""
+              !isSubmitButtonActive ? "signup__submit-button-inactive" : ""
             }`}
+            disabled={!isSubmitButtonActive}
           >
             {isLoading ? "Inscrevendo..." : "Inscreva-se aqui"}
           </button>

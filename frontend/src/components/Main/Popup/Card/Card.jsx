@@ -4,14 +4,14 @@ import { CurrentUserContext } from "../../../../contexts/CurrentUserContext";
 export default function Card({ card, onCardLike, onCardDelete, onCardClick }) {
   const { currentUser } = useContext(CurrentUserContext);
 
+  console.log("currentUser._id:", currentUser ? currentUser._id : "N/A");
+  console.log("card.owner:", card ? card.owner : "N/A");
+  console.log("card.ownerId (normalizado):", card ? card.ownerId : "N/A");
+
   const isLiked = card.isLiked;
 
-  // const ownerId = card.ownerId || card.owner;
-
-  const isOwn = card.owner == currentUser._id;
-
-  //? card.ownerEmail === currentUser.email
-  //: ownerId === currentUser._id;
+  const isOwn =
+    currentUser && currentUser._id && card.ownerId === currentUser._id;
 
   const cardLikeButtonClassName = `grid__card-button-like ${
     isLiked ? "grid__card-button-like-active" : ""

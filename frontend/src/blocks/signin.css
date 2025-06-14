@@ -25,7 +25,7 @@
 
 .signin__content-button {
   display: flex;
-  margin-top: 310px;
+  margin-top: 260px;
 }
 
 .signin__submit-button {
@@ -83,7 +83,7 @@
   }
 
   .signin__form {
-    margin: 40px 0 10px;
+    margin: -5px 0 10px;
   }
 
   .form__signin-input {
@@ -92,7 +92,7 @@
   }
 
   .signin__content-button {
-    display: flex;
+    margin-top: 100px;
   }
 
   .signin__submit-button {
@@ -103,8 +103,8 @@
 
   .signin-link-message {
     font-size: 13px;
-    margin-top: 5px;
-    padding: 0 10px;
+    margin-top: 20px;
+    padding: 20 10px;
     flex-wrap: wrap;
     text-align: center;
   }

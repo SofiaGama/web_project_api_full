@@ -1,7 +1,7 @@
 class UserApi {
   constructor({ baseUrl }) {
     this._baseUrl = baseUrl;
-    this._authorization = ""; // Inicialmente vazio
+    this._authorization = "";
   }
 
   setToken(token) {
@@ -31,6 +31,14 @@ class UserApi {
       method: "PATCH",
       headers: this._getHeaders(),
       body: JSON.stringify({ name, about }),
+    }).then(this._checkResponse);
+  }
+
+  updateUserAvatar({ avatar }) {
+    return fetch(`${this._baseUrl}/users/me/avatar`, {
+      method: "PATCH",
+      headers: this._getHeaders(),
+      body: JSON.stringify({ avatar }),
     }).then(this._checkResponse);
   }
 
@@ -75,7 +83,7 @@ class UserApi {
 }
 
 const userApi = new UserApi({
-  baseUrl: "http://localhost:3000",
+  baseUrl: "https://aroundworld.sofiadev.net/api",
 });
 
 export default userApi;

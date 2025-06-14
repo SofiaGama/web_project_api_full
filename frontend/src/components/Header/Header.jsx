@@ -14,6 +14,11 @@ function Header({ onSignOut, onMenuToggle, isMenuOpen, userEmail }) {
 
   const isLoggedIn = !!currentUser;
 
+  const showLoggedInNav =
+    isLoggedIn &&
+    location.pathname !== "/signin" &&
+    location.pathname !== "/signup";
+
   function buttonNavigate() {
     if (location.pathname === "/signin") {
       navigate("/signup");
@@ -30,7 +35,7 @@ function Header({ onSignOut, onMenuToggle, isMenuOpen, userEmail }) {
 
   return (
     <>
-      {isLoggedIn && isMenuOpen && (
+      {showLoggedInNav && isMenuOpen && (
         <div className="header__mobile-menu">
           <div className="header__mobile-menu-content">
             <button className="header__button header__button_profile">
@@ -48,7 +53,7 @@ function Header({ onSignOut, onMenuToggle, isMenuOpen, userEmail }) {
 
       <header className="header">
         <img src={logo} alt="Logo around" className="header__logo" />
-        {isLoggedIn ? (
+        {showLoggedInNav ? (
           <>
             {/* Desktop */}
             <div className="header__buttons header__buttons_mobile-hidden">

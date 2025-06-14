@@ -19,7 +19,7 @@ const useInputValidation = (value) => {
 
   const markAsTouched = () => setTouched(true);
 
-  return { inputRef, error, isInvalid, markAsTouched };
+  return { inputRef, error, isInvalid, markAsTouched, touched };
 };
 
 export default useInputValidation;

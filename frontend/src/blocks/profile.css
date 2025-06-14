@@ -184,7 +184,7 @@
 
 @media (max-width: 768px) {
   .profile__avatar-edit-button {
-    top: 96px;
+    top: 133px;
   }
 }
 @media (max-width: 544px) {
@@ -194,5 +194,15 @@
 
   .profile__text {
     font-size: 16px;
+  }
+
+  .profile__avatar-edit-button {
+    right: 153px;
+  }
+  @media (max-width: 320px) {
+    .profile__avatar-edit-button {
+      top: 133px;
+      right: 100px;
+    }
   }
 }
