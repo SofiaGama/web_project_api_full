@@ -1,13 +1,13 @@
-const TOKEN_KEY = "jwt";
+import { supabase } from "../lib/supabase.js";
 
-export const setToken = (token) => {
-  localStorage.setItem(TOKEN_KEY, token);
+/** @deprecated Session is managed by Supabase; kept for App compatibility. */
+export const setToken = () => {};
+
+export const getToken = async () => {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token || null;
 };
 
-export const getToken = () => {
-  return localStorage.getItem(TOKEN_KEY);
-};
-
-export const removeToken = () => {
-  localStorage.removeItem(TOKEN_KEY);
+export const removeToken = async () => {
+  await supabase.auth.signOut();
 };

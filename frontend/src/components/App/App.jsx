@@ -6,7 +6,7 @@ import {
   useNavigate,
   useLocation,
 } from "react-router-dom";
-import { getToken, removeToken, setToken } from "../../utils/token.js";
+import { removeToken, setToken } from "../../utils/token.js";
 import ProtectedRoute from "../ProtectedRoute/ProtectedRoute.jsx";
 import Signin from "../Signin/Signin.jsx";
 import Signup from "../Signup/Signup.jsx";
@@ -46,11 +46,12 @@ function App() {
 
   const handleMenuToggle = () => setIsMenuOpen((prev) => !prev);
 
-  const handleSignOut = () => {
-    removeToken();
+  const handleSignOut = async () => {
+    await removeToken();
     setIsLoggedIn(false);
     setCurrentUser(null);
     setUserEmail("");
+    setCards([]);
     navigate("/signin", { replace: true });
   };
 
@@ -91,7 +92,7 @@ function App() {
         if (!data.token) throw new Error("Token não recebido");
         setToken(data.token);
         api.setToken(data.token);
-        return auth.getUserData(data.token);
+        return auth.getUserData();
       })
       .then((user) => {
         setUserEmail(user.email);
@@ -112,32 +113,46 @@ function App() {
   };
 
   useEffect(() => {
-    const jwt = getToken();
-    if (!jwt) {
-      setIsCheckingSession(false);
-      setIsLoggedIn(false);
-      return;
-    }
-    api.setToken(jwt);
-    setIsLoading(true);
-    auth
-      .getUserData(jwt)
-      .then((user) => {
+    let cancelled = false;
+
+    const restoreSession = async () => {
+      try {
+        const session = await auth.getSession();
+        if (!session) {
+          if (!cancelled) {
+            setIsLoggedIn(false);
+            setIsCheckingSession(false);
+          }
+          return;
+        }
+
+        api.setToken(session.access_token);
+        const user = await auth.getUserData();
+        if (cancelled) return;
+
         setUserEmail(user.email);
         setCurrentUser(user);
         saveProfile(user._id, user);
         setIsLoggedIn(true);
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error("Token inválido:", err);
-        removeToken();
-        setIsLoggedIn(false);
-        navigate("/signin", { replace: true });
-      })
-      .finally(() => {
-        setIsLoading(false);
-        setIsCheckingSession(false);
-      });
+        await removeToken();
+        if (!cancelled) {
+          setIsLoggedIn(false);
+          navigate("/signin", { replace: true });
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+          setIsCheckingSession(false);
+        }
+      }
+    };
+
+    restoreSession();
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   useEffect(() => {
@@ -146,11 +161,7 @@ function App() {
     api
       .getInitialCards()
       .then((cardsFromApi) => {
-        const normalizedCards = cardsFromApi.map((card) => ({
-          ...card,
-          ownerId: card.owner,
-        }));
-        setCards(normalizedCards);
+        setCards(cardsFromApi);
       })
       .catch((error) => console.error("Erro ao buscar cartões:", error));
   }, [isLoggedIn, currentUser]);
@@ -200,9 +211,7 @@ function App() {
     try {
       const newCard = await api.changeLikeCardStatus(card._id, !card.isLiked);
       setCards((state) =>
-        state.map((c) =>
-          c._id === card._id ? { ...newCard, isLiked: !card.isLiked } : c
-        )
+        state.map((c) => (c._id === card._id ? newCard : c))
       );
     } catch (error) {
       console.error("Erro ao curtir/descurtir o cartão:", error);
@@ -229,13 +238,7 @@ function App() {
     setIsLoading(true);
     try {
       const newCardFromBackend = await api.createCard({ name, link });
-
-      const normalizedNewCard = {
-        ...newCardFromBackend,
-        ownerId: newCardFromBackend.owner,
-      };
-
-      setCards((prevCards) => [normalizedNewCard, ...prevCards]);
+      setCards((prevCards) => [newCardFromBackend, ...prevCards]);
       closePopup();
     } catch (error) {
       console.error("Erro ao adicionar novo cartão:", error);

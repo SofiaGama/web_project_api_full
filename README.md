@@ -1,68 +1,49 @@
 # Tripleten web_project_api_full
 
-Este projeto é uma aplicação web full-stack que permite aos usuários se cadastrar, realizar login, editar seu perfil, adicionar cartões de lugares, curtir e excluir cartões. A aplicação foi desenvolvida durante o bootcamp de desenvolvimento web da TripleTen.
+Aplicação full-stack (Around the U.S.) — cadastro, login, perfil, cartões, likes.
 
-🚀 Funcionalidades
+## Status do deploy
 
-Cadastro e autenticação de usuários com JSON Web Token (JWT)
+O site antigo em `https://aroundworld.sofiadev.net` saiu do ar porque o backend
+rodava em um VPS (Express + MongoDB local + Nginx). Esse host não responde mais.
 
-Edição de perfil e avatar
+**Stack de produção atual (recomendado):**
 
-Adição e exclusão de cartões de imagens
+- **Frontend:** React + Vite → **Vercel**
+- **Backend:** Auth + Postgres + RLS → **Supabase**
 
-Sistema de curtidas nos cartões
+Guia completo: [DEPLOY.md](./DEPLOY.md)
 
-Renderização condicional dos botões de acordo com o usuário
+## Funcionalidades
 
-Frontend conectado à API própria, hospedada na nuvem
+- Cadastro e autenticação (Supabase Auth)
+- Edição de perfil e avatar
+- Adição e exclusão de cartões
+- Curtidas
+- Renderização condicional (lixeira só no dono do card)
 
-API protegida por autenticação
+## Tecnologias
 
-Dados persistidos no MongoDB
+**Produção**
 
-Logs de requisições e erros via Winston
+- Frontend: React, React Router, Vite, `@supabase/supabase-js`
+- Backend: Supabase (Auth + PostgreSQL + Row Level Security)
 
-Deploy com Nginx e HTTPS (Certbot)
+**Legado (`backend/`)** — Express + MongoDB + JWT (VPS). Mantido só como referência.
 
+## Desenvolvimento local
 
-🛠️ Tecnologias
+```bash
+# 1) Crie um projeto no Supabase e rode supabase/migrations/001_around_schema.sql
+# 2) Frontend
+cd frontend
+cp .env.example .env   # preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+npm install
+npm run dev
+```
 
-Backend:
+## Deploy
 
-Node.js
-
-Express
-
-MongoDB + Mongoose
-
-JWT (jsonwebtoken)
-
-bcryptjs
-
-Celebrate + Joi (validação)
-
-Winston + express-winston (logs)
-
-PM2 (gerenciador de processos)
-
-Nginx (reverse proxy + HTTPS)
-
-Certbot (SSL/TLS)
-
-Frontend:
-
-React
-
-React Router
-
-Vite
-
-JavaScript (ES6+)
-
-CSS
-
-🌐 Deploy
-
-🔗 Frontend: https://aroundworld.sofiadev.net
-
-🔗 Backend/API: https://aroundworld.sofiadev.net/api
+1. Supabase: rode a migration SQL + desative “Confirm email” se quiser login imediato.
+2. Vercel: importe o repo, Root Directory = `frontend`, configure as env vars.
+3. Detalhes em [DEPLOY.md](./DEPLOY.md).

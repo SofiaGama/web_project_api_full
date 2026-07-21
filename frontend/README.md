@@ -1,29 +1,14 @@
-# Tripleten - Web Project Around Auth
+# Frontend — Around (Vite + React)
 
-Este projeto consiste em uma página de rede social que permite ao usuário:
+Production API is **Supabase** (not the old Express VPS).
 
-✅ Editar seu perfil (nome, descrição e avatar)
+## Setup
 
-✅ Publicar novas fotos
+```bash
+cp .env.example .env
+# VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY from your Supabase project
+npm install
+npm run dev
+```
 
-✅ Curtir e descurtir fotos
-
-✅ Excluir as próprias publicações
-
-✅ Navegar apenas após autenticação (login e cadastro de usuários)
-
-A aplicação foi desenvolvida com React, utilizando CSS para estilização e JavaScript para interatividade e lógica de autenticação.
-
-## Tecnologias utilizadas:
-
-React
-
-JavaScript
-
-CSS
-
-Vite
-
-API REST
-
-![Interface do projeto:](./src/images/interface.png)
+Deploy: set Vercel Root Directory to `frontend`. See `/DEPLOY.md`.
