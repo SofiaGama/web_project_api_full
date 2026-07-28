@@ -1,0 +1,8 @@
+{
+  "services": {
+    "frontend": {
+      "rootDirectory": "frontend",
+      "framework": "vite"
+    }
+  }
+}
