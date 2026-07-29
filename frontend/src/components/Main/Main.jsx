@@ -1,6 +1,6 @@
 // Main.jsx
 
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import pencil from "../../images/Edit_Button.svg";
 import vector from "../../images/vector.svg";
 import Card from "../Main/Popup/Card/Card";
@@ -18,6 +18,13 @@ function Main({
   closeAllPopups,
 }) {
   const { currentUser } = useContext(CurrentUserContext);
+  const [avatarSrc, setAvatarSrc] = useState(
+    currentUser?.avatar || defaultAvatar
+  );
+
+  useEffect(() => {
+    setAvatarSrc(currentUser?.avatar || defaultAvatar);
+  }, [currentUser?.avatar]);
 
   if (!currentUser) return null;
 
@@ -33,9 +40,10 @@ function Main({
         />
         <div className="profile__content">
           <img
-            src={currentUser.avatar || defaultAvatar}
+            src={avatarSrc}
             alt="foto do perfil"
             className="profile__avatar"
+            onError={() => setAvatarSrc(defaultAvatar)}
           />
           <div className="profile__middle">
             <h1 className="profile__name">{currentUser.name}</h1>

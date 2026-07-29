@@ -1,8 +1,16 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { CurrentUserContext } from "../../../../contexts/CurrentUserContext";
+
+const FALLBACK_CARD_IMAGE =
+  "https://pictures.s3.yandex.net/resources/moved_object_1604080599.jpg";
 
 export default function Card({ card, onCardLike, onCardDelete, onCardClick }) {
   const { currentUser } = useContext(CurrentUserContext);
+  const [imageSrc, setImageSrc] = useState(card.link || FALLBACK_CARD_IMAGE);
+
+  useEffect(() => {
+    setImageSrc(card.link || FALLBACK_CARD_IMAGE);
+  }, [card.link]);
 
   const isLiked = Boolean(card.isLiked);
 
@@ -36,10 +44,11 @@ export default function Card({ card, onCardLike, onCardDelete, onCardClick }) {
         />
       )}
       <img
-        src={card.link}
+        src={imageSrc}
         alt={card.name}
         className="grid__card-image"
         onClick={handleImageClick}
+        onError={() => setImageSrc(FALLBACK_CARD_IMAGE)}
       />
       <div className="grid__card-content">
         <p className="grid__card-legend">{card.name}</p>

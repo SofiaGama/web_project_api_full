@@ -18,6 +18,7 @@
   border-radius: 10px;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .grid__card-image {
@@ -98,7 +99,7 @@
 }
 
 .grid__card-button-trash {
-  background-image: url(../images/Trash-active.svg);
+  background-image: url(../images/Trash.svg);
   width: 21px;
   height: 21px;
   background-color: transparent;
