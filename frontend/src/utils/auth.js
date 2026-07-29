@@ -1,5 +1,8 @@
 import { supabase } from "../lib/supabase.js";
 
+const DEFAULT_AVATAR =
+  "https://pictures.s3.yandex.net/resources/avatar_1604080799.jpg";
+
 const mapProfile = (profile) => ({
   _id: profile.id,
   email: profile.email,
@@ -8,43 +11,61 @@ const mapProfile = (profile) => ({
   avatar: profile.avatar,
 });
 
-const getProfileById = async (userId) => {
+const ensureProfile = async (user) => {
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
-    .eq("id", userId)
-    .single();
+    .eq("id", user.id)
+    .maybeSingle();
 
   if (error) throw error;
-  return mapProfile(data);
+  if (data) return mapProfile(data);
+
+  const { data: created, error: insertError } = await supabase
+    .from("profiles")
+    .insert({
+      id: user.id,
+      email: user.email,
+      name: "Jacques Cousteau",
+      about: "Explorador",
+      avatar: DEFAULT_AVATAR,
+    })
+    .select("*")
+    .single();
+
+  if (insertError) throw insertError;
+  return mapProfile(created);
 };
 
 export const signup = async (email, password) => {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+  });
   if (error) throw error;
 
-  // When email confirmation is disabled, a session is returned immediately.
-  if (data.user && !data.session) {
+  if (data.session) {
     return {
-      message:
-        "Cadastro criado. Confirme o email (se exigido) e faça login.",
-      user: data.user,
+      autoLogin: true,
+      token: data.session.access_token,
+      session: data.session,
     };
   }
 
-  return data.user ? mapProfile({
-    id: data.user.id,
-    email: data.user.email,
-    name: "Jacques Cousteau",
-    about: "Explorador",
-    avatar:
-      "https://pictures.s3.yandex.net/resources/avatar_1604080799.jpg",
-  }) : data;
+  if (data.user) {
+    const err = new Error(
+      "Cadastro criado. Confirme seu email antes de fazer login."
+    );
+    err.code = "email_confirmation_required";
+    throw err;
+  }
+
+  return data;
 };
 
 export const signin = async (email, password) => {
   const { data, error } = await supabase.auth.signInWithPassword({
-    email,
+    email: email.trim(),
     password,
   });
   if (error) throw error;
@@ -61,7 +82,7 @@ export const getUserData = async () => {
   if (userError) throw userError;
   if (!user) throw new Error("Usuário não autenticado");
 
-  return getProfileById(user.id);
+  return ensureProfile(user);
 };
 
 export const getSession = async () => {

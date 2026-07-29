@@ -25,6 +25,7 @@ import PopupImage from "../Main/Popup/PopupImage/PopupImage.jsx";
 import sucessIcon from "../../images/sucessIcon.svg";
 import errorIcon from "../../images/errorIcon.svg";
 import { saveProfile } from "../../utils/profileStorage.js";
+import { getAuthErrorMessage } from "../../utils/authErrors.js";
 
 function App() {
   const [isPopupOpen, setIsPopupOpen] = useState(null);
@@ -65,7 +66,25 @@ function App() {
     setIsLoading(true);
     auth
       .signup(email, password)
-      .then(() => {
+      .then((result) => {
+        if (result?.autoLogin && result.token) {
+          setToken(result.token);
+          api.setToken(result.token);
+          return auth.getUserData().then((user) => {
+            setUserEmail(user.email);
+            setCurrentUser(user);
+            saveProfile(user._id, user);
+            setIsLoggedIn(true);
+            setIsSuccess(true);
+            setInfoMessage("Cadastro realizado com sucesso!");
+            setIsInfoTooltipOpen(true);
+            setTimeout(() => {
+              setIsInfoTooltipOpen(false);
+              navigate("/", { replace: true });
+            }, 1500);
+          });
+        }
+
         setIsSuccess(true);
         setInfoMessage("Cadastro realizado com sucesso! Faça login.");
         setIsInfoTooltipOpen(true);
@@ -76,12 +95,7 @@ function App() {
       })
       .catch((err) => {
         setIsSuccess(false);
-        const message =
-          err?.message ||
-          err?.error_description ||
-          (typeof err === "string" ? err : null) ||
-          "Erro no cadastro, tente novamente.";
-        setInfoMessage(message);
+        setInfoMessage(getAuthErrorMessage(err));
         setIsInfoTooltipOpen(true);
         console.error("Erro no cadastro", err);
       })
@@ -111,7 +125,7 @@ function App() {
         setIsLoggedIn(false);
         removeToken();
         setIsSuccess(false);
-        setInfoMessage("Falha no login, tente novamente.");
+        setInfoMessage(getAuthErrorMessage(err));
         setIsInfoTooltipOpen(true);
       })
       .finally(() => setIsLoading(false));
