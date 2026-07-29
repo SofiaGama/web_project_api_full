@@ -76,7 +76,12 @@ function App() {
       })
       .catch((err) => {
         setIsSuccess(false);
-        setInfoMessage("Erro no cadastro, tente novamente.");
+        const message =
+          err?.message ||
+          err?.error_description ||
+          (typeof err === "string" ? err : null) ||
+          "Erro no cadastro, tente novamente.";
+        setInfoMessage(message);
         setIsInfoTooltipOpen(true);
         console.error("Erro no cadastro", err);
       })
